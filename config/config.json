@@ -1,0 +1,58 @@
+{
+    "server": {
+        "host": "0.0.0.0",
+        "port": 8082
+    },
+    "rates": {
+        "tickRate": 50,
+        "pingRate": 60000,
+        "hangupDelay": 10000
+    },
+    "limits": {
+        "maxConnections": 300,
+        "maxConnectionsPerIP": 3,
+        "maxConnectionsPerPC": 2,
+        "ipReconnectLimit": 500,
+        "maxCharacters": 3,
+        "chatLength": 128,
+        "maxLevel": 250,
+        "maxExp": 3300000000,
+        "statPerLevel": 3,
+        "skillPerLevel": 3,
+        "maxSkillLevel": 100,
+        "maxShopBuy": 10000,
+        "maxDrop": 1000000000,
+        "maxItem": 2000000000,
+        "dropDistance": 2,
+        "loginAttempts": 3
+    },
+    "version": {
+        "major": 0,
+        "minor": 0,
+        "patch": 28,
+        "check": false
+    },
+    "character": {
+        "createMinHairStyle": 1,
+        "createMaxHairStyle": 20,
+        "createMinHairColor": 0,
+        "createMaxHairColor": 9,
+        "createMinSkin": 0,
+        "createMaxSkin": 5,
+        "defaultMap": 192,
+        "defaultX": 7,
+        "defaultY": 6,
+        "jailMap": 76
+    },
+    "database": {
+        "path": "./data/db/eodata.db"
+    },
+    "data": {
+        "pubDir": "./data/pub",
+        "mapsDir": "./data/maps"
+    },
+    "timestamps": {
+        "enforceTimestamps": true,
+        "enforceWeight": 1
+    }
+}

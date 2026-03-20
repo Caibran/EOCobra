@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EOCobra Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <div id="logo">
+            <span class="logo-icon">⬡</span>
+            <span class="logo-text">EOCobra</span>
+            <span class="logo-ver">v0.1</span>
+        </div>
+
+        <div id="nav-items">
+            <button class="nav-btn active" data-tab="console">
+                <span class="nav-icon">▸</span> Console
+            </button>
+            <button class="nav-btn" data-tab="config">
+                <span class="nav-icon">⚙</span> Config
+            </button>
+            <button class="nav-btn" data-tab="database">
+                <span class="nav-icon">◫</span> Database
+            </button>
+            <button class="nav-btn" data-tab="files">
+                <span class="nav-icon">☰</span> Files
+            </button>
+            <button class="nav-btn" data-tab="logs">
+                <span class="nav-icon">≡</span> Logs
+            </button>
+        </div>
+
+        <div id="server-status">
+            <div id="status-dot" class="offline"></div>
+            <div id="status-info">
+                <span id="status-label">Offline</span>
+                <span id="status-uptime"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="content">
+        <!-- Console Tab -->
+        <div class="tab-panel active" id="tab-console">
+            <div class="panel-header">
+                <h2>Server Console</h2>
+                <div class="header-actions">
+                    <button id="btn-start" class="btn btn-success">▶ Start</button>
+                    <button id="btn-restart" class="btn btn-warn">↻ Restart</button>
+                    <button id="btn-stop" class="btn btn-danger">■ Stop</button>
+                </div>
+            </div>
+            <div id="console-output" class="console-box"></div>
+            <div class="console-input-row">
+                <input type="text" id="console-input" placeholder="Type a message or $command..." />
+                <button id="btn-send" class="btn btn-primary">Send</button>
+            </div>
+        </div>
+
+        <!-- Config Tab -->
+        <div class="tab-panel" id="tab-config">
+            <div class="panel-header">
+                <h2>Configuration</h2>
+                <button id="btn-save-config" class="btn btn-success">💾 Save</button>
+            </div>
+            <div class="split-view">
+                <div id="config-list" class="sidebar-list"></div>
+                <div id="config-editor-wrap">
+                    <div id="config-desc" class="config-description"></div>
+                    <textarea id="config-editor" class="code-editor" spellcheck="false"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Database Tab -->
+        <div class="tab-panel" id="tab-database">
+            <div class="panel-header">
+                <h2>Database</h2>
+            </div>
+            <div class="split-view">
+                <div id="db-tables" class="sidebar-list"></div>
+                <div id="db-content">
+                    <div id="db-table-view"></div>
+                    <div id="db-query-section">
+                        <textarea id="db-query-input" class="code-editor small"
+                            placeholder="SELECT * FROM ..."></textarea>
+                        <button id="btn-run-query" class="btn btn-primary">▶ Run Query</button>
+                    </div>
+                    <div id="db-query-result"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Files Tab -->
+        <div class="tab-panel" id="tab-files">
+            <div class="panel-header">
+                <h2>File Manager</h2>
+                <div id="file-breadcrumb" class="breadcrumb"></div>
+            </div>
+            <div class="split-view">
+                <div id="file-list" class="sidebar-list"></div>
+                <div id="file-editor-wrap">
+                    <div id="file-info" class="file-info"></div>
+                    <textarea id="file-editor" class="code-editor" spellcheck="false" style="display:none"></textarea>
+                    <div id="file-preview" class="file-preview"></div>
+                    <button id="btn-save-file" class="btn btn-success" style="display:none">💾 Save File</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Tab -->
+        <div class="tab-panel" id="tab-logs">
+            <div class="panel-header">
+                <h2>Logs</h2>
+                <div id="log-filters" class="log-filters">
+                    <label><input type="checkbox" data-cat="info" checked> Info</label>
+                    <label><input type="checkbox" data-cat="error" checked> Errors</label>
+                    <label><input type="checkbox" data-cat="warn" checked> Warnings</label>
+                    <label><input type="checkbox" data-cat="chat" checked> Chat</label>
+                    <label><input type="checkbox" data-cat="command" checked> Commands</label>
+                    <label><input type="checkbox" data-cat="net" checked> Network</label>
+                </div>
+            </div>
+            <div id="logs-output" class="console-box"></div>
+        </div>
+    </main>
+
+    <script src="../dist/renderer.js"></script>
+</body>
+
+</html>

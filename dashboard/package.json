@@ -1,0 +1,20 @@
+{
+  "name": "eocobra-dashboard",
+  "version": "0.1.0",
+  "description": "EOCobra Server Dashboard",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && electron .",
+    "dev": "tsc && electron ."
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.8.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.5.0",
+    "electron": "^35.0.0",
+    "typescript": "^5.9.3"
+  }
+}

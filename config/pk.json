@@ -1,0 +1,15 @@
+{
+    "globalPK": false,
+    "pkExcludedMaps": [],
+    "protectPlayerDrop": 10,
+    "protectNPCDrop": 30,
+    "protectPKDrop": 60,
+    "protectDeathDrop": 300,
+    "protectDeadPlayerDrop": 30,
+    "dropProtection": true,
+    "antiSpeed": true,
+    "rangedDistance": 5,
+    "itemDespawn": false,
+    "itemDespawnCheck": 60,
+    "itemDespawnRate": 600
+}
