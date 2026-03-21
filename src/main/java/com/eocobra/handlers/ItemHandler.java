@@ -1,6 +1,7 @@
 package com.eocobra.handlers;
 
 import com.eocobra.net.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import com.eocobra.utils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
@@ -160,18 +161,6 @@ public final class ItemHandler {
         client.send(w);
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
 
-    static long l(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.longValue() : 0;
-    }
 
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 }

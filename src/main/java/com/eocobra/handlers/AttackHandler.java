@@ -1,11 +1,11 @@
 package com.eocobra.handlers;
 
 import com.eocobra.net.*;
-import com.eocobra.utils.*;
+import static com.eocobra.utils.CharacterUtils.*;
+import com.eocobra.utils.HashUtil;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import java.util.*;
 
 public final class AttackHandler {
     private AttackHandler() {
@@ -15,13 +15,11 @@ public final class AttackHandler {
         h.register(PacketFamily.ATTACK, PacketAction.USE, AttackHandler::use, "playing", 0.5);
     }
 
-    @SuppressWarnings("unchecked")
     private static void use(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
         var packet = AttackUseClientPacket.deserialize(reader);
         int direction = packet.getDirection().asInteger();
-        int timestamp = packet.getTimestamp();
         var chr = client.character;
         if (n(chr, "sitting") != 0 || direction > 3)
             return;
@@ -81,8 +79,4 @@ public final class AttackHandler {
         }
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
 }

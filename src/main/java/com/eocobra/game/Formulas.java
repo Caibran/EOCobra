@@ -1,5 +1,7 @@
 package com.eocobra.game;
 
+import static com.eocobra.utils.CharacterUtils.n;
+
 import com.eocobra.utils.Logger;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
@@ -53,14 +55,14 @@ public final class Formulas {
     public static void calculateStats(Map<String, Object> character, Map<String, Object> formulas,
             Map<String, Object> classBonus) {
         Map<String, Integer> vars = new HashMap<>();
-        vars.put("level", getInt(character, "level"));
-        vars.put("str", getInt(character, "str"));
-        vars.put("int", getInt(character, "intl"));
-        vars.put("wis", getInt(character, "wis"));
-        vars.put("agi", getInt(character, "agi"));
-        vars.put("con", getInt(character, "con"));
-        vars.put("cha", getInt(character, "cha"));
-        vars.put("base_str", getInt(character, "str"));
+        vars.put("level", n(character, "level"));
+        vars.put("str", n(character, "str"));
+        vars.put("int", n(character, "intl"));
+        vars.put("wis", n(character, "wis"));
+        vars.put("agi", n(character, "agi"));
+        vars.put("con", n(character, "con"));
+        vars.put("cha", n(character, "cha"));
+        vars.put("base_str", n(character, "str"));
 
         if (formulas.containsKey("hp")) {
             character.put("maxHp", Math.max(1, evaluateFormula((String) formulas.get("hp"), vars)));
@@ -92,12 +94,12 @@ public final class Formulas {
                 int bonus = evaluateFormula((String) entry.getValue(), vars);
                 switch (entry.getKey()) {
                     case "damage" -> {
-                        character.put("mindam", getInt(character, "mindam") + bonus);
-                        character.put("maxdam", getInt(character, "maxdam") + bonus);
+                        character.put("mindam", n(character, "mindam") + bonus);
+                        character.put("maxdam", n(character, "maxdam") + bonus);
                     }
-                    case "accuracy" -> character.put("accuracy", getInt(character, "accuracy") + bonus);
-                    case "evade" -> character.put("evade", getInt(character, "evade") + bonus);
-                    case "armor" -> character.put("armor", getInt(character, "armor") + bonus);
+                    case "accuracy" -> character.put("accuracy", n(character, "accuracy") + bonus);
+                    case "evade" -> character.put("evade", n(character, "evade") + bonus);
+                    case "armor" -> character.put("armor", n(character, "armor") + bonus);
                 }
             }
         }
@@ -122,10 +124,4 @@ public final class Formulas {
         return total;
     }
 
-    private static int getInt(Map<String, Object> m, String key) {
-        Object v = m.get(key);
-        if (v instanceof Number n)
-            return n.intValue();
-        return 0;
-    }
 }

@@ -5,7 +5,6 @@ import com.eocobra.utils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import java.util.*;
 
 public final class AccountHandler {
     private AccountHandler() {
@@ -37,11 +36,10 @@ public final class AccountHandler {
             w.addShort(ACCOUNT_EXISTS);
             w.addString("NO");
         } else {
-            if (client.getSeqStart() > 240)
-                client.accountReplyNewSequence();
+            var seqStart = client.accountReplyNewSequence();
             client.createId = HashUtil.randInt(1, 65000);
             w.addShort(client.createId);
-            w.addChar(client.getSeqStart());
+            w.addChar(seqStart.getValue());
             w.addString("OK");
         }
         client.send(w);

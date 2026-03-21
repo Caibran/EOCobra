@@ -1,11 +1,9 @@
 package com.eocobra.handlers;
 
-import com.eocobra.game.MapInstance;
 import com.eocobra.net.*;
-import com.eocobra.utils.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
-import dev.cirras.protocol.net.client.*;
 import java.util.*;
 
 public final class RefreshHandler {
@@ -16,7 +14,6 @@ public final class RefreshHandler {
         h.register(PacketFamily.REFRESH, PacketAction.REQUEST, RefreshHandler::request, "playing", 1.0);
     }
 
-    @SuppressWarnings("unchecked")
     private static void request(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
@@ -53,18 +50,6 @@ public final class RefreshHandler {
         client.send(w);
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
 
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 
-    static long l(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.longValue() : 0;
-    }
 }

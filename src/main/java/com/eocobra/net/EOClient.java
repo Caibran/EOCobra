@@ -1,10 +1,10 @@
 package com.eocobra.net;
 
-import com.eocobra.utils.HashUtil;
 import com.eocobra.utils.Logger;
 import dev.cirras.data.EoReader;
 import dev.cirras.data.EoWriter;
 import dev.cirras.encrypt.EncryptionUtils;
+import dev.cirras.packet.*;
 import dev.cirras.protocol.net.Packet;
 import dev.cirras.protocol.net.PacketAction;
 import dev.cirras.protocol.net.PacketFamily;
@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.util.*;
+import java.util.Random;
 
 /**
  * Per-connection wrapper with EO packet framing, encryption, and state machine.
@@ -38,10 +39,10 @@ public class EOClient {
     public Object player = null;
     public Map<String, Object> character = null;
 
-    // Sequence (mirrors etheos exactly)
-    private int seqStart = 0;
-    private int upcomingSeqStart = -1;
-    private int seq = 0;
+    // Sequence management via eolib's PacketSequencer
+    private final PacketSequencer sequencer = new PacketSequencer(SequenceStart.zero());
+    private PingSequenceStart upcomingPingSeq = null;
+    private final Random seqRandom = new Random();
 
     // Account creation session
     public int createId = 0;
@@ -88,45 +89,34 @@ public class EOClient {
         return server_;
     }
 
-    // ─── Sequence System (etheos mirror) ────────────────────────────────────
-    public void initNewSequence() {
-        this.seqStart = HashUtil.randInt(0, 1757);
-    }
-
-    public int[] getSeqInitBytes() {
-        int s1Max = (seqStart + 13) / 7;
-        int s1Min = Math.max(0, (seqStart - 252 + 13 + 6) / 7);
-        int s1 = HashUtil.randInt(s1Min, s1Max);
-        int s2 = seqStart - s1 * 7 + 13;
-        return new int[] { s1, s2 };
+    // ─── Sequence System (uses eolib's PacketSequencer) ─────────────────────
+    public InitSequenceStart initNewSequence() {
+        var start = InitSequenceStart.generate(seqRandom);
+        sequencer.setSequenceStart(start);
+        return start;
     }
 
     public int genSequence() {
-        int result = (seqStart + seq) > 0 ? (seqStart + seq) : 0;
-        seq = (seq + 1) % 10;
-        return result;
+        return sequencer.nextSequence();
     }
 
-    public int getSeqStart() {
-        return seqStart;
-    }
-
-    public void pingNewSequence() {
-        this.upcomingSeqStart = HashUtil.randInt(0, 1757);
-    }
-
-    public int[] getSeqUpdateBytes() {
-        int s1 = HashUtil.randInt(upcomingSeqStart, upcomingSeqStart + 252);
-        int s2 = s1 - upcomingSeqStart;
-        return new int[] { s1, s2 };
+    public PingSequenceStart pingNewSequence() {
+        var start = PingSequenceStart.generate(seqRandom);
+        upcomingPingSeq = start;
+        return start;
     }
 
     public void pongNewSequence() {
-        this.seqStart = this.upcomingSeqStart;
+        if (upcomingPingSeq != null) {
+            sequencer.setSequenceStart(upcomingPingSeq);
+            upcomingPingSeq = null;
+        }
     }
 
-    public void accountReplyNewSequence() {
-        this.seqStart = HashUtil.randInt(0, 240);
+    public AccountReplySequenceStart accountReplyNewSequence() {
+        var start = AccountReplySequenceStart.generate(seqRandom);
+        sequencer.setSequenceStart(start);
+        return start;
     }
 
     // ─── Packet Framing ─────────────────────────────────────────────────────
@@ -352,11 +342,10 @@ public class EOClient {
             close();
             return;
         }
-        pingNewSequence();
-        int[] seqBytes = getSeqUpdateBytes();
+        var seqStart = pingNewSequence();
         ConnectionPlayerServerPacket packet = new ConnectionPlayerServerPacket();
-        packet.setSeq1(seqBytes[0]);
-        packet.setSeq2(seqBytes[1]);
+        packet.setSeq1(seqStart.getSeq1());
+        packet.setSeq2(seqStart.getSeq2());
         sendPacket(packet);
         needPong = true;
     }

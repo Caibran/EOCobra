@@ -2,13 +2,11 @@ package com.eocobra.handlers;
 
 import com.eocobra.game.MapInstance;
 import com.eocobra.net.*;
-import com.eocobra.utils.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import dev.cirras.protocol.net.server.*;
 import java.nio.file.*;
-import java.util.*;
 
 public final class WalkHandler {
     private WalkHandler() {
@@ -30,7 +28,6 @@ public final class WalkHandler {
         };
     }
 
-    @SuppressWarnings("unchecked")
     static void executeWarp(EOClient client, MapInstance.WarpData warp) {
         var chr = client.character;
         int oldMapId = n(chr, "mapId");
@@ -86,7 +83,6 @@ public final class WalkHandler {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private static void walkPlayer(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
@@ -130,7 +126,6 @@ public final class WalkHandler {
         broadcastWalk(client, direction);
     }
 
-    @SuppressWarnings("unchecked")
     private static void walkAdmin(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
@@ -168,13 +163,5 @@ public final class WalkHandler {
         }
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
 
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 }

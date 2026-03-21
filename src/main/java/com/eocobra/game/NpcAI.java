@@ -8,6 +8,7 @@ import com.eocobra.utils.Logger;
 import dev.cirras.data.EoWriter;
 import dev.cirras.protocol.net.PacketAction;
 import dev.cirras.protocol.net.PacketFamily;
+import static com.eocobra.utils.CharacterUtils.n;
 
 import java.util.*;
 
@@ -88,7 +89,7 @@ public class NpcAI {
         for (EOClient client : server.getClients().values()) {
             if (client.state != ClientState.PLAYING)
                 continue;
-            if (client.character == null || getInt(client.character, "mapId") != map.id)
+            if (client.character == null || n(client.character, "mapId") != map.id)
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.PLAYER.asInteger());
@@ -115,12 +116,12 @@ public class NpcAI {
         for (EOClient client : server.getClients().values()) {
             if (client.state != ClientState.PLAYING || client.character == null)
                 continue;
-            if (getInt(client.character, "mapId") != map.id)
+            if (n(client.character, "mapId") != map.id)
                 continue;
-            if (getInt(client.character, "hidden") != 0)
+            if (n(client.character, "hidden") != 0)
                 continue;
-            int dx = Math.abs(getInt(client.character, "x") - npc.x);
-            int dy = Math.abs(getInt(client.character, "y") - npc.y);
+            int dx = Math.abs(n(client.character, "x") - npc.x);
+            int dy = Math.abs(n(client.character, "y") - npc.y);
             int dist = dx + dy;
             if (dist <= 5 && dist < closestDist) {
                 closestDist = dist;
@@ -132,8 +133,8 @@ public class NpcAI {
         if (closestDist <= 1) {
             npcAttack(map, npc, closestClient);
         } else {
-            int dx = getInt(closestClient.character, "x") - npc.x;
-            int dy = getInt(closestClient.character, "y") - npc.y;
+            int dx = n(closestClient.character, "x") - npc.x;
+            int dy = n(closestClient.character, "y") - npc.y;
             int dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 0 : 2);
             int newX = npc.x, newY = npc.y;
             switch (dir) {
@@ -159,29 +160,29 @@ public class NpcAI {
         if (enfData == null)
             return;
         int baseDam = HashUtil.randInt(enfData.getMinDamage(), enfData.getMaxDamage());
-        int defense = getInt(chr, "armor");
+        int defense = n(chr, "armor");
         int damage = Math.max(0, baseDam - defense / 2);
-        int hp = getInt(chr, "hp");
+        int hp = n(chr, "hp");
         int limitDamage = Math.min(damage, hp);
         chr.put("hp", hp - limitDamage);
-        int dx = getInt(chr, "x") - npc.x;
-        int dy = getInt(chr, "y") - npc.y;
+        int dx = n(chr, "x") - npc.x;
+        int dy = n(chr, "y") - npc.y;
         npc.direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 0 : 2);
-        int maxHp = getInt(chr, "maxHp");
-        int hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((float) getInt(chr, "hp") * 100 / maxHp))) : 0;
+        int maxHp = n(chr, "maxHp");
+        int hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((float) n(chr, "hp") * 100 / maxHp))) : 0;
         for (EOClient other : server.getClients().values()) {
             if (other.id == client.id)
                 continue;
             if (other.state != ClientState.PLAYING || other.character == null)
                 continue;
-            if (getInt(other.character, "mapId") != map.id)
+            if (n(other.character, "mapId") != map.id)
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.PLAYER.asInteger());
             w.addByte(PacketFamily.NPC.asInteger());
             w.addByte(255);
             w.addChar(npc.index);
-            w.addChar(1 + (getInt(chr, "hp") == 0 ? 1 : 0));
+            w.addChar(1 + (n(chr, "hp") == 0 ? 1 : 0));
             w.addChar(npc.direction);
             w.addShort(client.id);
             w.addThree(damage);
@@ -195,17 +196,17 @@ public class NpcAI {
         tw.addByte(PacketFamily.NPC.asInteger());
         tw.addByte(255);
         tw.addChar(npc.index);
-        tw.addChar(1 + (getInt(chr, "hp") == 0 ? 1 : 0));
+        tw.addChar(1 + (n(chr, "hp") == 0 ? 1 : 0));
         tw.addChar(npc.direction);
         tw.addShort(client.id);
         tw.addThree(damage);
         tw.addThree(hpPercent);
         tw.addByte(255);
         tw.addByte(255);
-        tw.addShort(getInt(chr, "hp"));
-        tw.addShort(getInt(chr, "tp"));
+        tw.addShort(n(chr, "hp"));
+        tw.addShort(n(chr, "tp"));
         client.send(tw);
-        if (getInt(chr, "hp") <= 0)
+        if (n(chr, "hp") <= 0)
             handlePlayerDeath(client);
     }
 
@@ -213,18 +214,18 @@ public class NpcAI {
         var chr = client.character;
         if (chr == null)
             return;
-        var spawnPoint = server.getConfigLoader().getSpawnPoint(getInt(chr, "level"));
-        int respawnMap = spawnPoint != null ? getInt(spawnPoint, "map") : 192;
-        int respawnX = spawnPoint != null ? getInt(spawnPoint, "x") : 7;
-        int respawnY = spawnPoint != null ? getInt(spawnPoint, "y") : 6;
+        var spawnPoint = server.getConfigLoader().getSpawnPoint(n(chr, "level"));
+        int respawnMap = spawnPoint != null ? n(spawnPoint, "map") : 192;
+        int respawnX = spawnPoint != null ? n(spawnPoint, "x") : 7;
+        int respawnY = spawnPoint != null ? n(spawnPoint, "y") : 6;
         Object expLossRate = server.getConfigLoader().getFormulas().getOrDefault("expLoss", 0.05);
         double expLossD = expLossRate instanceof Number n ? n.doubleValue() : 0.05;
-        int expLoss = (int) Math.floor(getInt(chr, "exp") * expLossD);
-        chr.put("exp", Math.max(0, getInt(chr, "exp") - expLoss));
+        int expLoss = (int) Math.floor(n(chr, "exp") * expLossD);
+        chr.put("exp", Math.max(0, n(chr, "exp") - expLoss));
         for (EOClient other : server.getClients().values()) {
             if (other.id == client.id || other.state != ClientState.PLAYING || other.character == null)
                 continue;
-            if (getInt(other.character, "mapId") != getInt(chr, "mapId"))
+            if (n(other.character, "mapId") != n(chr, "mapId"))
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(0x04);
@@ -235,14 +236,14 @@ public class NpcAI {
         chr.put("mapId", respawnMap);
         chr.put("x", respawnX);
         chr.put("y", respawnY);
-        chr.put("hp", getInt(chr, "maxHp"));
-        chr.put("tp", getInt(chr, "maxTp"));
+        chr.put("hp", n(chr, "maxHp"));
+        chr.put("tp", n(chr, "maxTp"));
         EoWriter rw = new EoWriter();
         rw.addByte(0x02);
         rw.addByte(0x1D);
-        rw.addInt(getInt(chr, "exp"));
-        rw.addShort(getInt(chr, "karma"));
-        rw.addChar(getInt(chr, "level"));
+        rw.addInt(n(chr, "exp"));
+        rw.addShort(n(chr, "karma"));
+        rw.addChar(n(chr, "level"));
         client.send(rw);
         EoWriter ww = new EoWriter();
         ww.addByte(0x01);
@@ -263,18 +264,18 @@ public class NpcAI {
         int expGain = 0;
         if (enfData != null) {
             expGain = enfData.getExperience();
-            chr.put("exp", getInt(chr, "exp") + expGain);
+            chr.put("exp", n(chr, "exp") + expGain);
         }
-        chr.put("exp", Math.min(getInt(chr, "exp"), 2000000000));
+        chr.put("exp", Math.min(n(chr, "exp"), 2000000000));
         boolean levelUp = false;
         String expFormula = String
                 .valueOf(server.getConfigLoader().getFormulas().getOrDefault("expFormula", "level * level * 100"));
-        int expNeeded = Math.max(1, Formulas.evaluateFormula(expFormula, Map.of("level", getInt(chr, "level"))));
-        if (getInt(chr, "exp") >= expNeeded && getInt(chr, "level") < 200) {
+        int expNeeded = Math.max(1, Formulas.evaluateFormula(expFormula, Map.of("level", n(chr, "level"))));
+        if (n(chr, "exp") >= expNeeded && n(chr, "level") < 200) {
             levelUp = true;
-            chr.put("level", getInt(chr, "level") + 1);
-            chr.put("statpoints", getInt(chr, "statpoints") + 3);
-            chr.put("skillpoints", getInt(chr, "skillpoints") + 1);
+            chr.put("level", n(chr, "level") + 1);
+            chr.put("statpoints", n(chr, "statpoints") + 3);
+            chr.put("skillpoints", n(chr, "skillpoints") + 1);
         }
         int dropUID = 0, dropID = 0, dropAmount = 0;
         var drops = server.getConfigLoader().getDrops().get(npc.id);
@@ -297,14 +298,14 @@ public class NpcAI {
         for (EOClient client : server.getClients().values()) {
             if (client.state != ClientState.PLAYING || client.character == null)
                 continue;
-            if (getInt(client.character, "mapId") != map.id)
+            if (n(client.character, "mapId") != map.id)
                 continue;
             boolean isKiller = client.id == killerClient.id;
             EoWriter w = new EoWriter();
             w.addByte(isKiller && levelUp ? PacketAction.ACCEPT.asInteger() : PacketAction.SPEC.asInteger());
             w.addByte(PacketFamily.NPC.asInteger());
             w.addShort(killerClient.id);
-            w.addChar(getInt(chr, "direction"));
+            w.addChar(n(chr, "direction"));
             w.addShort(npc.index);
             w.addShort(dropUID);
             w.addShort(dropID);
@@ -313,13 +314,13 @@ public class NpcAI {
             w.addInt(dropAmount);
             w.addThree(damage);
             if (isKiller)
-                w.addInt(getInt(chr, "exp"));
+                w.addInt(n(chr, "exp"));
             if (isKiller && levelUp) {
-                w.addChar(getInt(chr, "level"));
-                w.addShort(getInt(chr, "statpoints"));
-                w.addShort(getInt(chr, "skillpoints"));
-                w.addShort(getInt(chr, "maxHp"));
-                w.addShort(getInt(chr, "maxTp"));
+                w.addChar(n(chr, "level"));
+                w.addShort(n(chr, "statpoints"));
+                w.addShort(n(chr, "skillpoints"));
+                w.addShort(n(chr, "maxHp"));
+                w.addShort(n(chr, "maxTp"));
                 w.addShort(0);
             }
             client.send(w);
@@ -332,7 +333,7 @@ public class NpcAI {
             for (EOClient c : server.getClients().values()) {
                 if (c.id == killerClient.id || c.state != ClientState.PLAYING || c.character == null)
                     continue;
-                if (getInt(c.character, "mapId") != map.id)
+                if (n(c.character, "mapId") != map.id)
                     continue;
                 c.send(lw);
             }
@@ -366,7 +367,7 @@ public class NpcAI {
         for (EOClient client : server.getClients().values()) {
             if (client.state != ClientState.PLAYING || client.character == null)
                 continue;
-            if (getInt(client.character, "mapId") != map.id)
+            if (n(client.character, "mapId") != map.id)
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.REPLY.asInteger());
@@ -397,7 +398,7 @@ public class NpcAI {
         for (EOClient client : server.getClients().values()) {
             if (client.state != ClientState.PLAYING || client.character == null)
                 continue;
-            if (getInt(client.character, "mapId") != map.id)
+            if (n(client.character, "mapId") != map.id)
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(0x03);
@@ -408,10 +409,4 @@ public class NpcAI {
         }
     }
 
-    private static int getInt(Map<String, Object> m, String key) {
-        Object v = m.get(key);
-        if (v instanceof Number n)
-            return n.intValue();
-        return 0;
-    }
 }

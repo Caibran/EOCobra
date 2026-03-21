@@ -1,6 +1,7 @@
 package com.eocobra.handlers;
 
 import com.eocobra.net.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import com.eocobra.utils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
@@ -17,7 +18,6 @@ public final class WarpHandler {
         h.register(PacketFamily.WARP, PacketAction.TAKE, WarpHandler::take, "playing", 0.15);
     }
 
-    @SuppressWarnings("unchecked")
     private static void accept(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
@@ -89,18 +89,6 @@ public final class WarpHandler {
         Logger.dim("DATA", "Sent MAP file (" + fileData.length + " bytes) for warp to map " + mapId);
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
 
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 
-    static long l(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.longValue() : 0;
-    }
 }

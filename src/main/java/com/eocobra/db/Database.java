@@ -1,5 +1,7 @@
 package com.eocobra.db;
 
+import static com.eocobra.utils.CharacterUtils.n;
+
 import com.eocobra.utils.Logger;
 import java.nio.file.*;
 import java.sql.*;
@@ -263,37 +265,37 @@ public class Database {
                 str=?,intl=?,wis=?,agi=?,con=?,cha=?,statpoints=?,skillpoints=?,karma=?,usage=?,
                 sitting=?,hidden=?,title=?,partner=?,guild_name=?,guild_rank=?,guild_tag=?,guild_rank_num=?,
                 class_id=?,goldbank=?,bankmax=?,home=?,fiance=? WHERE id=?""")) {
-            ps.setInt(1, getInt(c, "level"));
-            ps.setInt(2, getInt(c, "exp"));
-            ps.setInt(3, getInt(c, "mapId"));
-            ps.setInt(4, getInt(c, "x"));
-            ps.setInt(5, getInt(c, "y"));
-            ps.setInt(6, getInt(c, "direction"));
-            ps.setInt(7, getInt(c, "hp"));
-            ps.setInt(8, getInt(c, "maxHp"));
-            ps.setInt(9, getInt(c, "tp"));
-            ps.setInt(10, getInt(c, "maxTp"));
-            ps.setInt(11, getInt(c, "str"));
-            ps.setInt(12, getInt(c, "intl"));
-            ps.setInt(13, getInt(c, "wis"));
-            ps.setInt(14, getInt(c, "agi"));
-            ps.setInt(15, getInt(c, "con"));
-            ps.setInt(16, getInt(c, "cha"));
-            ps.setInt(17, getInt(c, "statpoints"));
-            ps.setInt(18, getInt(c, "skillpoints"));
-            ps.setInt(19, getInt(c, "karma"));
-            ps.setInt(20, getInt(c, "usage"));
-            ps.setInt(21, getInt(c, "sitting"));
-            ps.setInt(22, getInt(c, "hidden"));
+            ps.setInt(1, n(c, "level"));
+            ps.setInt(2, n(c, "exp"));
+            ps.setInt(3, n(c, "mapId"));
+            ps.setInt(4, n(c, "x"));
+            ps.setInt(5, n(c, "y"));
+            ps.setInt(6, n(c, "direction"));
+            ps.setInt(7, n(c, "hp"));
+            ps.setInt(8, n(c, "maxHp"));
+            ps.setInt(9, n(c, "tp"));
+            ps.setInt(10, n(c, "maxTp"));
+            ps.setInt(11, n(c, "str"));
+            ps.setInt(12, n(c, "intl"));
+            ps.setInt(13, n(c, "wis"));
+            ps.setInt(14, n(c, "agi"));
+            ps.setInt(15, n(c, "con"));
+            ps.setInt(16, n(c, "cha"));
+            ps.setInt(17, n(c, "statpoints"));
+            ps.setInt(18, n(c, "skillpoints"));
+            ps.setInt(19, n(c, "karma"));
+            ps.setInt(20, n(c, "usage"));
+            ps.setInt(21, n(c, "sitting"));
+            ps.setInt(22, n(c, "hidden"));
             ps.setString(23, getStr(c, "title"));
             ps.setString(24, getStr(c, "partner"));
             ps.setString(25, getStr(c, "guildName"));
             ps.setString(26, getStr(c, "guildRank"));
             ps.setString(27, getStr(c, "guildTag"));
-            ps.setInt(28, getInt(c, "guildRankNum"));
-            ps.setInt(29, getInt(c, "clas"));
-            ps.setInt(30, getInt(c, "goldbank"));
-            ps.setInt(31, getInt(c, "bankmax"));
+            ps.setInt(28, n(c, "guildRankNum"));
+            ps.setInt(29, n(c, "clas"));
+            ps.setInt(30, n(c, "goldbank"));
+            ps.setInt(31, n(c, "bankmax"));
             ps.setString(32, getStr(c, "home"));
             ps.setString(33, getStr(c, "fiance"));
             ps.setLong(34, getLong(c, "id"));
@@ -818,12 +820,6 @@ public class Database {
         return row;
     }
 
-    private static int getInt(Map<String, Object> m, String key) {
-        Object v = m.get(key);
-        if (v instanceof Number n)
-            return n.intValue();
-        return 0;
-    }
 
     private static long getLong(Map<String, Object> m, String key) {
         Object v = m.get(key);

@@ -79,15 +79,6 @@ public final class HashUtil {
     }
 
     /**
-     * The stupid_hash challenge-response function.
-     * Used during Init handshake for server verification.
-     */
-    public static int stupidHash(int i) {
-        ++i;
-        return 110905 + (i % 9 + 1) * ((11092004 - i) % ((i % 11 + 1) * 119)) * 119 + i % 2004;
-    }
-
-    /**
      * Random integer in range [min, max] inclusive.
      */
     public static int randInt(int min, int max) {

@@ -1,6 +1,5 @@
 package com.eocobra.handlers;
 
-import com.eocobra.game.MapInstance;
 import com.eocobra.net.*;
 import com.eocobra.utils.*;
 import dev.cirras.data.*;

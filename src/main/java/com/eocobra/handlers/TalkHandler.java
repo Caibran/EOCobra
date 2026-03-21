@@ -1,12 +1,11 @@
 package com.eocobra.handlers;
 
-import com.eocobra.commands.AdminCommands;
 import com.eocobra.net.*;
-import com.eocobra.utils.*;
-import dev.cirras.data.*;
+import static com.eocobra.utils.CharacterUtils.*;
+import dev.cirras.data.EoReader;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import java.util.*;
+import dev.cirras.protocol.net.server.*;
 
 public final class TalkHandler {
     private TalkHandler() {
@@ -22,7 +21,6 @@ public final class TalkHandler {
     }
 
     // Report = public talk
-    @SuppressWarnings("unchecked")
     private static void report(EOClient client, EoReader reader) {
         if (client.character == null)
             return;
@@ -34,17 +32,15 @@ public final class TalkHandler {
             if (adminCmds != null && adminCmds.handle(client, message))
                 return;
         }
+        var reply = new TalkPlayerServerPacket();
+        reply.setPlayerId(client.id);
+        reply.setMessage(message);
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.id == client.id || oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
             if (n(oc.character, "mapId") != n(chr, "mapId"))
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.PLAYER.asInteger());
-            w.addByte(PacketFamily.TALK.asInteger());
-            w.addShort(client.id);
-            w.addString(message);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
     }
 
@@ -64,21 +60,16 @@ public final class TalkHandler {
             }
         }
         if (target == null) {
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.REPLY.asInteger());
-            w.addByte(PacketFamily.TALK.asInteger());
-            w.addShort(1);
-            w.addString(targetName);
-            client.send(w);
+            var reply = new TalkReplyServerPacket();
+            reply.setReplyCode(TalkReply.NOT_FOUND);
+            reply.setName(targetName);
+            client.sendPacket(reply);
             return;
         }
-        EoWriter tw = new EoWriter();
-        tw.addByte(PacketAction.TELL.asInteger());
-        tw.addByte(PacketFamily.TALK.asInteger());
-        tw.addString(s(client.character, "name"));
-        tw.addByte(255);
-        tw.addString(message);
-        target.send(tw);
+        var reply = new TalkTellServerPacket();
+        reply.setPlayerName(s(client.character, "name"));
+        reply.setMessage(message);
+        target.sendPacket(reply);
     }
 
     // Request = guild chat
@@ -90,18 +81,15 @@ public final class TalkHandler {
         String guildTag = s(client.character, "guildTag");
         if (guildTag.isEmpty())
             return;
+        var reply = new TalkRequestServerPacket();
+        reply.setPlayerName(s(client.character, "name"));
+        reply.setMessage(message);
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.id == client.id || oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
             if (!guildTag.equals(s(oc.character, "guildTag")))
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.REQUEST.asInteger());
-            w.addByte(PacketFamily.TALK.asInteger());
-            w.addString(s(client.character, "name"));
-            w.addByte(255);
-            w.addString(message);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
     }
 
@@ -119,16 +107,13 @@ public final class TalkHandler {
             return;
         var packet = TalkMsgClientPacket.deserialize(reader);
         String message = packet.getMessage();
+        var reply = new TalkMsgServerPacket();
+        reply.setPlayerName(s(client.character, "name"));
+        reply.setMessage(message);
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.id == client.id || oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.MSG.asInteger());
-            w.addByte(PacketFamily.TALK.asInteger());
-            w.addString(s(client.character, "name"));
-            w.addByte(255);
-            w.addString(message);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
     }
 
@@ -138,28 +123,16 @@ public final class TalkHandler {
             return;
         var packet = TalkAdminClientPacket.deserialize(reader);
         String message = packet.getMessage();
+        var reply = new TalkAdminServerPacket();
+        reply.setPlayerName(s(client.character, "name"));
+        reply.setMessage(message);
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
             if (n(oc.character, "admin") < 1)
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.ADMIN.asInteger());
-            w.addByte(PacketFamily.TALK.asInteger());
-            w.addString(s(client.character, "name"));
-            w.addByte(255);
-            w.addString(message);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
     }
 
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
-
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 }

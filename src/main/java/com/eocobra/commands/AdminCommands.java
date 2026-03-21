@@ -8,6 +8,7 @@ import com.eocobra.utils.HashUtil;
 import com.eocobra.utils.Logger;
 import dev.cirras.data.EoWriter;
 import dev.cirras.protocol.net.PacketAction;
+import static com.eocobra.utils.CharacterUtils.n;
 import dev.cirras.protocol.net.PacketFamily;
 
 import java.util.*;
@@ -31,7 +32,7 @@ public class AdminCommands {
         String[] args = parts.length > 1 ? Arrays.copyOfRange(parts, 1, parts.length) : new String[0];
         if (command.isEmpty())
             return false;
-        int adminLevel = getInt(client.character, "admin");
+        int adminLevel = n(client.character, "admin");
         if (!server.getConfigLoader().canUseCommand(command, adminLevel)) {
             serverMsg(client, "You do not have permission to use this command.");
             return true;
@@ -101,12 +102,12 @@ public class AdminCommands {
         }
         var c = target.character;
         serverMsg(client, String.format("[%s] Level: %d, Exp: %d, Admin: %d, Map: %d (%d,%d), HP: %d/%d, TP: %d/%d",
-                c.get("name"), getInt(c, "level"), getInt(c, "exp"), getInt(c, "admin"), getInt(c, "mapId"),
-                getInt(c, "x"), getInt(c, "y"), getInt(c, "hp"), getInt(c, "maxHp"), getInt(c, "tp"),
-                getInt(c, "maxTp")));
+                c.get("name"), n(c, "level"), n(c, "exp"), n(c, "admin"), n(c, "mapId"),
+                n(c, "x"), n(c, "y"), n(c, "hp"), n(c, "maxHp"), n(c, "tp"),
+                n(c, "maxTp")));
         serverMsg(client, String.format("Stats — STR:%d INT:%d WIS:%d AGI:%d CON:%d CHA:%d StatPts:%d SkillPts:%d",
-                getInt(c, "str"), getInt(c, "intl"), getInt(c, "wis"), getInt(c, "agi"), getInt(c, "con"),
-                getInt(c, "cha"), getInt(c, "statpoints"), getInt(c, "skillpoints")));
+                n(c, "str"), n(c, "intl"), n(c, "wis"), n(c, "agi"), n(c, "con"),
+                n(c, "cha"), n(c, "statpoints"), n(c, "skillpoints")));
         return true;
     }
 
@@ -167,8 +168,8 @@ public class AdminCommands {
             serverMsg(client, "Character not found.");
             return true;
         }
-        int mapId = getInt(client.character, "mapId"), x = getInt(client.character, "x"),
-                y = getInt(client.character, "y");
+        int mapId = n(client.character, "mapId"), x = n(client.character, "x"),
+                y = n(client.character, "y");
         target.character.put("mapId", mapId);
         target.character.put("x", x);
         target.character.put("y", y);
@@ -187,8 +188,8 @@ public class AdminCommands {
             serverMsg(client, "Character not found.");
             return true;
         }
-        int mapId = getInt(target.character, "mapId"), x = getInt(target.character, "x"),
-                y = getInt(target.character, "y");
+        int mapId = n(target.character, "mapId"), x = n(target.character, "x"),
+                y = n(target.character, "y");
         client.character.put("mapId", mapId);
         client.character.put("x", x);
         client.character.put("y", y);
@@ -214,19 +215,19 @@ public class AdminCommands {
             }
             Map<String, Object> existing = null;
             for (var item : inventory)
-                if (getInt(item, "item_id") == itemId) {
+                if (n(item, "item_id") == itemId) {
                     existing = item;
                     break;
                 }
             if (existing != null) {
-                existing.put("amount", getInt(existing, "amount") + amount);
+                existing.put("amount", n(existing, "amount") + amount);
             } else {
                 Map<String, Object> newItem = new HashMap<>();
                 newItem.put("item_id", itemId);
                 newItem.put("amount", amount);
                 inventory.add(newItem);
             }
-            int totalAmount = existing != null ? getInt(existing, "amount") : amount;
+            int totalAmount = existing != null ? n(existing, "amount") : amount;
             server.getDb().setInventoryItem(getLong(chr, "id"), itemId, totalAmount);
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.GET.asInteger());
@@ -234,8 +235,8 @@ public class AdminCommands {
             w.addShort(0);
             w.addShort(itemId);
             w.addThree(amount);
-            w.addChar(getInt(chr, "weight"));
-            w.addChar(getInt(chr, "maxWeight"));
+            w.addChar(n(chr, "weight"));
+            w.addChar(n(chr, "maxWeight"));
             client.send(w);
             serverMsg(client, "Spawned " + amount + "x item " + itemId + ".");
         } catch (NumberFormatException e) {
@@ -252,9 +253,9 @@ public class AdminCommands {
         try {
             int itemId = Integer.parseInt(args[0]);
             int amount = args.length > 1 ? Math.max(1, Integer.parseInt(args[1])) : 1;
-            int x = args.length >= 4 ? Integer.parseInt(args[2]) : getInt(client.character, "x");
-            int y = args.length >= 4 ? Integer.parseInt(args[3]) : getInt(client.character, "y");
-            MapInstance map = server.getMapManager().get(getInt(client.character, "mapId"));
+            int x = args.length >= 4 ? Integer.parseInt(args[2]) : n(client.character, "x");
+            int y = args.length >= 4 ? Integer.parseInt(args[3]) : n(client.character, "y");
+            MapInstance map = server.getMapManager().get(n(client.character, "mapId"));
             if (map != null)
                 map.addGroundItem(itemId, amount, x, y, client.id);
             serverMsg(client, "Dropped " + amount + "x item " + itemId + " at (" + x + "," + y + ").");
@@ -272,7 +273,7 @@ public class AdminCommands {
         try {
             int npcId = Integer.parseInt(args[0]);
             int amount = args.length > 1 ? Math.max(1, Integer.parseInt(args[1])) : 1;
-            MapInstance map = server.getMapManager().get(getInt(client.character, "mapId"));
+            MapInstance map = server.getMapManager().get(n(client.character, "mapId"));
             if (map == null)
                 return true;
             var enfData = server.getGameData().getNpc(npcId);
@@ -280,7 +281,7 @@ public class AdminCommands {
                 serverMsg(client, "NPC " + npcId + " not found.");
                 return true;
             }
-            int cx = getInt(client.character, "x"), cy = getInt(client.character, "y");
+            int cx = n(client.character, "x"), cy = n(client.character, "y");
             for (int i = 0; i < amount; i++) {
                 int idx = map.getNpcs().size();
                 var npc = new MapInstance.NpcInstance(idx, npcId, cx, cy, 7, 30);
@@ -291,7 +292,7 @@ public class AdminCommands {
                 for (EOClient c : server.getClients().values()) {
                     if (c.state != ClientState.PLAYING || c.character == null)
                         continue;
-                    if (getInt(c.character, "mapId") != map.id)
+                    if (n(c.character, "mapId") != map.id)
                         continue;
                     EoWriter w = new EoWriter();
                     w.addByte(PacketAction.REPLY.asInteger());
@@ -314,7 +315,7 @@ public class AdminCommands {
     }
 
     private boolean cmdDNpc(EOClient client, String[] args) {
-        MapInstance map = server.getMapManager().get(getInt(client.character, "mapId"));
+        MapInstance map = server.getMapManager().get(n(client.character, "mapId"));
         if (map == null)
             return true;
         int killed = 0;
@@ -328,13 +329,13 @@ public class AdminCommands {
             for (EOClient c : server.getClients().values()) {
                 if (c.state != ClientState.PLAYING || c.character == null)
                     continue;
-                if (getInt(c.character, "mapId") != map.id)
+                if (n(c.character, "mapId") != map.id)
                     continue;
                 EoWriter w = new EoWriter();
                 w.addByte(PacketAction.SPEC.asInteger());
                 w.addByte(PacketFamily.NPC.asInteger());
                 w.addShort(client.id);
-                w.addChar(getInt(client.character, "direction"));
+                w.addChar(n(client.character, "direction"));
                 w.addShort(npc.index);
                 w.addShort(0);
                 w.addShort(0);
@@ -365,13 +366,13 @@ public class AdminCommands {
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.REPLY.asInteger());
             w.addByte(PacketFamily.RECOVER.asInteger());
-            w.addInt(getInt(target.character, "exp"));
-            w.addShort(getInt(target.character, "karma"));
-            w.addChar(getInt(target.character, "level"));
-            w.addShort(getInt(target.character, "statpoints"));
-            w.addShort(getInt(target.character, "skillpoints"));
-            w.addShort(getInt(target.character, "maxHp"));
-            w.addShort(getInt(target.character, "maxTp"));
+            w.addInt(n(target.character, "exp"));
+            w.addShort(n(target.character, "karma"));
+            w.addChar(n(target.character, "level"));
+            w.addShort(n(target.character, "statpoints"));
+            w.addShort(n(target.character, "skillpoints"));
+            w.addShort(n(target.character, "maxHp"));
+            w.addShort(n(target.character, "maxTp"));
             w.addShort(0);
             target.send(w);
             serverMsg(client, "Set " + args[0] + "'s " + stat + " to " + value + ".");
@@ -435,7 +436,7 @@ public class AdminCommands {
         for (EOClient c : server.getClients().values()) {
             if (c.state != ClientState.PLAYING || c.character == null)
                 continue;
-            if (getInt(c.character, "mapId") != getInt(client.character, "mapId"))
+            if (n(c.character, "mapId") != n(client.character, "mapId"))
                 continue;
             EoWriter w = new EoWriter();
             w.addByte(PacketAction.PLAYER.asInteger());
@@ -457,12 +458,6 @@ public class AdminCommands {
         client.send(w);
     }
 
-    private static int getInt(Map<String, Object> m, String key) {
-        Object v = m.get(key);
-        if (v instanceof Number n)
-            return n.intValue();
-        return 0;
-    }
 
     private static long getLong(Map<String, Object> m, String key) {
         Object v = m.get(key);

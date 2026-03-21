@@ -49,14 +49,13 @@ public final class InitHandler {
         int response = ServerVerificationUtils.serverVerificationHash(packet.getChallenge());
         int emultiE = HashUtil.randInt(6, 12);
         int emultiD = HashUtil.randInt(6, 12);
-        client.initNewSequence();
-        int[] seqBytes = client.getSeqInitBytes();
+        var seqStart = client.initNewSequence();
 
         var reply = new InitInitServerPacket();
         reply.setReplyCode(InitReply.OK);
         var okData = new InitInitServerPacket.ReplyCodeDataOk();
-        okData.setSeq1(seqBytes[0]);
-        okData.setSeq2(seqBytes[1]);
+        okData.setSeq1(seqStart.getSeq1());
+        okData.setSeq2(seqStart.getSeq2());
         okData.setServerEncryptionMultiple(emultiE);
         okData.setClientEncryptionMultiple(emultiD);
         okData.setPlayerId(client.id);

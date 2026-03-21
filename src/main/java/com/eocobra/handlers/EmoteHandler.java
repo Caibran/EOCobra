@@ -1,10 +1,12 @@
 package com.eocobra.handlers;
 
 import com.eocobra.net.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import dev.cirras.data.*;
+import dev.cirras.protocol.Emote;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import java.util.*;
+import dev.cirras.protocol.net.server.*;
 
 public final class EmoteHandler {
     private EmoteHandler() {
@@ -19,32 +21,15 @@ public final class EmoteHandler {
             return;
         var packet = EmoteReportClientPacket.deserialize(reader);
         int emote = packet.getEmote().asInteger();
+        var reply = new EmotePlayerServerPacket();
+        reply.setPlayerId(client.id);
+        reply.setEmote(Emote.fromInteger(emote));
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.id == client.id || oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
             if (n(oc.character, "mapId") != n(client.character, "mapId"))
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.PLAYER.asInteger());
-            w.addByte(PacketFamily.EMOTE.asInteger());
-            w.addShort(client.id);
-            w.addChar(emote);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
-    }
-
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
-
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
-
-    static long l(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.longValue() : 0;
     }
 }

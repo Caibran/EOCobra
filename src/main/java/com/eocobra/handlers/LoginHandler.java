@@ -2,6 +2,7 @@ package com.eocobra.handlers;
 
 import com.eocobra.net.*;
 import com.eocobra.utils.*;
+import static com.eocobra.utils.CharacterUtils.*;
 import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
@@ -18,15 +19,15 @@ public final class LoginHandler {
     }
 
     public static void writeCharacterListEntry(EoWriter w, Map<String, Object> c) {
-        w.addString(str(c, "name"));
+        w.addString(s(c, "name"));
         w.addByte(255);
-        w.addInt(num(c, "id"));
-        w.addChar(num(c, "level"));
-        w.addChar(num(c, "gender"));
-        w.addChar(num(c, "hairstyle"));
-        w.addChar(num(c, "haircolor"));
-        w.addChar(num(c, "race"));
-        w.addChar(num(c, "admin"));
+        w.addInt(n(c, "id"));
+        w.addChar(n(c, "level"));
+        w.addChar(n(c, "gender"));
+        w.addChar(n(c, "hairstyle"));
+        w.addChar(n(c, "haircolor"));
+        w.addChar(n(c, "race"));
+        w.addChar(n(c, "admin"));
         for (int i = 0; i < 5; i++)
             w.addShort(0);
         w.addByte(255);
@@ -46,18 +47,18 @@ public final class LoginHandler {
             client.send(w);
             return;
         }
-        if (!HashUtil.checkPassword(str(account, "salt"), username, packet.getPassword(), str(account, "password"))) {
+        if (!HashUtil.checkPassword(s(account, "salt"), username, packet.getPassword(), s(account, "password"))) {
             w.addShort(LOGIN_WRONG_USERPASS);
             w.addString("NO");
             client.send(w);
             return;
         }
-        long accountId = lng(account, "id");
+        long accountId = l(account, "id");
         for (EOClient other : client.getServer().getClients().values()) {
             if (other.id != client.id && other.player != null) {
                 @SuppressWarnings("unchecked")
                 var p = (Map<String, Object>) other.player;
-                if (lng(p, "accountId") == accountId) {
+                if (l(p, "accountId") == accountId) {
                     w.addShort(LOGIN_LOGGEDIN);
                     w.addString("NO");
                     client.send(w);
@@ -79,18 +80,4 @@ public final class LoginHandler {
         Logger.log("AUTH", username + " logged in with " + characters.size() + " character(s)");
     }
 
-    static int num(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number n ? n.intValue() : 0;
-    }
-
-    static long lng(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number n ? n.longValue() : 0;
-    }
-
-    static String str(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
 }

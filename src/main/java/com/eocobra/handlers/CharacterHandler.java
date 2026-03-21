@@ -6,7 +6,8 @@ import dev.cirras.data.*;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
 import java.util.*;
-import static com.eocobra.handlers.LoginHandler.*;
+import static com.eocobra.handlers.LoginHandler.writeCharacterListEntry;
+import static com.eocobra.utils.CharacterUtils.*;
 
 public final class CharacterHandler {
     private CharacterHandler() {
@@ -25,7 +26,6 @@ public final class CharacterHandler {
         return n.matches("^[a-z]{4,12}$");
     }
 
-    @SuppressWarnings("unchecked")
     private static void request(EOClient client, EoReader reader) {
         CharacterRequestClientPacket.deserialize(reader);
         client.charOpId = HashUtil.randInt(1, 65000);
@@ -50,7 +50,7 @@ public final class CharacterHandler {
             client.close();
             return;
         }
-        long accountId = lng(playerMap, "accountId");
+        long accountId = l(playerMap, "accountId");
         var db = client.getServer().getDb();
         var config = client.getServer().getConfig();
         var characters = db.getCharactersByAccount(accountId);
@@ -78,8 +78,8 @@ public final class CharacterHandler {
             if (adminConfig.get("firstCharacterAdmin") instanceof Boolean b && b && db.getAdminCount() == 0) {
                 var newChars = db.getCharactersByAccount(accountId);
                 for (var nc : newChars) {
-                    if (name.equals(str(nc, "name"))) {
-                        db.setCharacterAdmin(lng(nc, "id"), 4);
+                    if (name.equals(s(nc, "name"))) {
+                        db.setCharacterAdmin(l(nc, "id"), 4);
                         Logger.log("ADMIN", name + " has been given HGM admin status!");
                         break;
                     }
@@ -108,7 +108,7 @@ public final class CharacterHandler {
         }
         var db = client.getServer().getDb();
         var chr = db.getCharacter(packet.getCharacterId());
-        if (chr == null || lng(chr, "account_id") != lng(playerMap, "accountId")) {
+        if (chr == null || l(chr, "account_id") != l(playerMap, "accountId")) {
             client.close();
             return;
         }
@@ -133,15 +133,15 @@ public final class CharacterHandler {
             client.close();
             return;
         }
-        long accountId = lng(playerMap, "accountId");
+        long accountId = l(playerMap, "accountId");
         var db = client.getServer().getDb();
         var chr = db.getCharacter(packet.getCharacterId());
-        if (chr == null || lng(chr, "account_id") != accountId) {
+        if (chr == null || l(chr, "account_id") != accountId) {
             client.close();
             return;
         }
         db.deleteCharacter(packet.getCharacterId(), accountId);
-        Logger.log("WORLD", "Character deleted: " + str(chr, "name"));
+        Logger.log("WORLD", "Character deleted: " + s(chr, "name"));
         var characters = db.getCharactersByAccount(accountId);
         EoWriter w = new EoWriter();
         w.addByte(PacketAction.REPLY.asInteger());

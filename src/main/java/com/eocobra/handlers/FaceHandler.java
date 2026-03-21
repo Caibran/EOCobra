@@ -1,10 +1,12 @@
 package com.eocobra.handlers;
 
 import com.eocobra.net.*;
-import dev.cirras.data.*;
+import static com.eocobra.utils.CharacterUtils.*;
+import dev.cirras.data.EoReader;
+import dev.cirras.protocol.Direction;
 import dev.cirras.protocol.net.*;
 import dev.cirras.protocol.net.client.*;
-import java.util.*;
+import dev.cirras.protocol.net.server.*;
 
 public final class FaceHandler {
     private FaceHandler() {
@@ -22,32 +24,15 @@ public final class FaceHandler {
         if (direction > 3)
             return;
         client.character.put("direction", direction);
+        var reply = new FacePlayerServerPacket();
+        reply.setPlayerId(client.id);
+        reply.setDirection(Direction.fromInteger(direction));
         for (EOClient oc : client.getServer().getClients().values()) {
             if (oc.id == client.id || oc.state != ClientState.PLAYING || oc.character == null)
                 continue;
             if (n(oc.character, "mapId") != n(client.character, "mapId"))
                 continue;
-            EoWriter w = new EoWriter();
-            w.addByte(PacketAction.PLAYER.asInteger());
-            w.addByte(PacketFamily.FACE.asInteger());
-            w.addShort(client.id);
-            w.addChar(direction);
-            oc.send(w);
+            oc.sendPacket(reply);
         }
-    }
-
-    static int n(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.intValue() : 0;
-    }
-
-    static String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
-    }
-
-    static long l(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v instanceof Number nn ? nn.longValue() : 0;
     }
 }
