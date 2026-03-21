@@ -48,7 +48,7 @@ public final class WalkHandler {
         } else {
             ww.addChar(2);
             ww.addShort(warp.destMap());
-            String mapsDir = client.getServer().getConfig().getAsJsonObject("data").get("mapsDir").getAsString();
+            String mapsDir = client.getServer().getConfigLoader().getString("data.mapsDir", "./data/maps");
             byte[] mapData = WelcomeHandler.readFileBytes(
                     Path.of(mapsDir, String.format("%05d.emf", warp.destMap())).toAbsolutePath().toString());
             WelcomeHandler.addRid(ww, mapData);
@@ -162,6 +162,5 @@ public final class WalkHandler {
             oc.send(w);
         }
     }
-
 
 }

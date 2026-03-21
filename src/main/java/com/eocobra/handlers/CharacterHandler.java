@@ -52,15 +52,12 @@ public final class CharacterHandler {
         }
         long accountId = l(playerMap, "accountId");
         var db = client.getServer().getDb();
-        var config = client.getServer().getConfig();
+        var config = client.getServer().getConfigLoader();
         var characters = db.getCharactersByAccount(accountId);
         EoWriter w = new EoWriter();
         w.addByte(PacketAction.REPLY.asInteger());
         w.addByte(PacketFamily.CHARACTER.asInteger());
-        var limitsConfig = config.getAsJsonObject("limits");
-        int maxChars = limitsConfig != null && limitsConfig.has("maxCharacters")
-                ? limitsConfig.get("maxCharacters").getAsInt()
-                : 3;
+        int maxChars = config.getInt("limits.maxCharacters", 3);
         if (characters.size() >= maxChars) {
             w.addShort(CHAR_FULL);
         } else if (!isValidCharName(name)) {
@@ -68,10 +65,9 @@ public final class CharacterHandler {
         } else if (db.characterExists(name)) {
             w.addShort(CHAR_EXISTS);
         } else {
-            var charConfig = config.getAsJsonObject("character");
-            int defaultMap = charConfig != null ? charConfig.get("defaultMap").getAsInt() : 192;
-            int defaultX = charConfig != null ? charConfig.get("defaultX").getAsInt() : 7;
-            int defaultY = charConfig != null ? charConfig.get("defaultY").getAsInt() : 6;
+            int defaultMap = config.getInt("character.defaultMap", 192);
+            int defaultX = config.getInt("character.defaultX", 7);
+            int defaultY = config.getInt("character.defaultY", 6);
             db.createCharacter(accountId, name, packet.getGender().asInteger() & 1, packet.getHairStyle(),
                     packet.getHairColor(), packet.getSkin(), defaultMap, defaultX, defaultY);
             var adminConfig = client.getServer().getConfigLoader().getAdmin();

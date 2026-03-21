@@ -6,7 +6,6 @@ import com.eocobra.game.*;
 import com.eocobra.handlers.*;
 import com.eocobra.utils.Logger;
 import dev.cirras.data.EoWriter;
-import com.google.gson.JsonObject;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -21,12 +20,11 @@ import java.util.concurrent.*;
  * dispatch.
  */
 public class EOServer {
-    private final JsonObject config;
+    private final ConfigLoader configLoader;
     private final PacketHandler handler;
     private final Database db;
     private final GameData gameData;
     private final MapManager mapManager;
-    private final ConfigLoader configLoader;
     private final NpcAI npcAI;
     private final AdminCommands adminCommands;
     private final ConcurrentHashMap<Integer, EOClient> clients = new ConcurrentHashMap<>();
@@ -41,17 +39,16 @@ public class EOServer {
     private final Map<String, Integer> connectionsByIP = new ConcurrentHashMap<>();
     private final Map<String, Long> lastConnectionTime = new ConcurrentHashMap<>();
 
-    public EOServer(JsonObject config) {
-        this.config = config;
+    public EOServer(ConfigLoader configLoader) {
+        this.configLoader = configLoader;
         this.handler = PacketHandler.instance();
-        String dbPath = config.getAsJsonObject("database").get("path").getAsString();
+        String dbPath = configLoader.getString("database.path", "./data/db/eodata.db");
         this.db = new Database(Path.of(dbPath).toAbsolutePath().toString());
-        String pubDir = config.getAsJsonObject("data").get("pubDir").getAsString();
-        String mapsDir = config.getAsJsonObject("data").get("mapsDir").getAsString();
+        String pubDir = configLoader.getString("data.pubDir", "./data/pub");
+        String mapsDir = configLoader.getString("data.mapsDir", "./data/maps");
         this.gameData = new GameData(Path.of(pubDir).toAbsolutePath().toString(),
                 Path.of(mapsDir).toAbsolutePath().toString());
         this.mapManager = new MapManager(gameData);
-        this.configLoader = new ConfigLoader(Path.of("config").toAbsolutePath().toString());
         this.npcAI = new NpcAI(this);
         this.adminCommands = new AdminCommands(this);
 
@@ -104,12 +101,9 @@ public class EOServer {
 
     public void start() {
         gameData.loadPubFiles();
-        configLoader.loadAll();
 
         // Preload default map
-        JsonObject charConfig = config.getAsJsonObject("character");
-        int defaultMap = charConfig != null && charConfig.has("defaultMap") ? charConfig.get("defaultMap").getAsInt()
-                : 192;
+        int defaultMap = configLoader.getInt("character.defaultMap", 192);
         MapInstance defMap = mapManager.get(defaultMap);
         if (defMap != null) {
             for (var npc : defMap.getNpcs()) {
@@ -122,7 +116,7 @@ public class EOServer {
         }
 
         // Count map files
-        String mapsPath = config.getAsJsonObject("data").get("mapsDir").getAsString();
+        String mapsPath = configLoader.getString("data.mapsDir", "./data/maps");
         int mapCount = 0;
         try {
             mapCount = (int) Files.list(Path.of(mapsPath).toAbsolutePath())
@@ -152,13 +146,11 @@ public class EOServer {
         });
 
         // Start TCP server
-        JsonObject serverConfig = config.getAsJsonObject("server");
-        String host = serverConfig.get("host").getAsString();
-        int port = serverConfig.get("port").getAsInt();
-        JsonObject rates = config.getAsJsonObject("rates");
-        int tickRate = rates.get("tickRate").getAsInt();
-        int pingRate = rates.get("pingRate").getAsInt();
-        int hangupDelay = rates.get("hangupDelay").getAsInt();
+        String host = configLoader.getString("server.host", "0.0.0.0");
+        int port = configLoader.getInt("server.port", 8082);
+        int tickRate = configLoader.getInt("rates.tickRate", 50);
+        int pingRate = configLoader.getInt("rates.pingRate", 60000);
+        int hangupDelay = configLoader.getInt("rates.hangupDelay", 10000);
 
         try {
             selector = Selector.open();
@@ -180,9 +172,8 @@ public class EOServer {
         scheduler.scheduleAtFixedRate(this::pingAll, pingRate, pingRate, TimeUnit.MILLISECONDS);
 
         // NIO selector loop in main thread
-        JsonObject limits = config.getAsJsonObject("limits");
-        int ipReconnectLimit = limits.get("ipReconnectLimit").getAsInt();
-        int maxConnsPerIP = limits.get("maxConnectionsPerIP").getAsInt();
+        int ipReconnectLimit = configLoader.getInt("limits.ipReconnectLimit", 500);
+        int maxConnsPerIP = configLoader.getInt("limits.maxConnectionsPerIP", 3);
 
         while (running) {
             try {
@@ -345,8 +336,8 @@ public class EOServer {
     }
 
     // Getters
-    public JsonObject getConfig() {
-        return config;
+    public ConfigLoader getConfigLoader() {
+        return configLoader;
     }
 
     public PacketHandler getHandler() {
@@ -363,10 +354,6 @@ public class EOServer {
 
     public MapManager getMapManager() {
         return mapManager;
-    }
-
-    public ConfigLoader getConfigLoader() {
-        return configLoader;
     }
 
     public NpcAI getNpcAI() {

@@ -72,7 +72,7 @@ public final class WarpHandler {
             return;
         WarpTakeClientPacket.deserialize(reader);
         int mapId = n(client.character, "mapId");
-        String mapsDir = client.getServer().getConfig().getAsJsonObject("data").get("mapsDir").getAsString();
+        String mapsDir = client.getServer().getConfigLoader().getString("data.mapsDir", "./data/maps");
         byte[] fileData = WelcomeHandler
                 .readFileBytes(Path.of(mapsDir, String.format("%05d.emf", mapId)).toAbsolutePath().toString());
         if (fileData == null) {
@@ -88,7 +88,5 @@ public final class WarpHandler {
         client.send(w);
         Logger.dim("DATA", "Sent MAP file (" + fileData.length + " bytes) for warp to map " + mapId);
     }
-
-
 
 }

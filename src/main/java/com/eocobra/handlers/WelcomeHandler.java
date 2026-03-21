@@ -100,9 +100,9 @@ public final class WelcomeHandler {
         var chr = buildCharacterState(client, charRow);
         client.character = chr;
 
-        var config = client.getServer().getConfig();
-        String pubDir = config.getAsJsonObject("data").get("pubDir").getAsString();
-        String mapsDir = config.getAsJsonObject("data").get("mapsDir").getAsString();
+        var config = client.getServer().getConfigLoader();
+        String pubDir = config.getString("data.pubDir", "./data/pub");
+        String mapsDir = config.getString("data.mapsDir", "./data/maps");
         int mapId = num(chr, "mapId");
         byte[] mapBytes = readFileBytes(Path.of(mapsDir, String.format("%05d.emf", mapId)).toAbsolutePath().toString());
         byte[] eifBytes = readFileBytes(Path.of(pubDir, "dat001.eif").toAbsolutePath().toString());
@@ -164,8 +164,7 @@ public final class WelcomeHandler {
         for (int slot : pd)
             w.addShort(slot);
         w.addChar(num(chr, "guildRankNum"));
-        var charConfig = config.getAsJsonObject("character");
-        w.addShort(charConfig != null && charConfig.has("jailMap") ? charConfig.get("jailMap").getAsInt() : 0);
+        w.addShort(config.getInt("character.jailMap", 0));
         w.addShort(4);
         w.addChar(24);
         w.addChar(24);
@@ -267,9 +266,9 @@ public final class WelcomeHandler {
             client.close();
             return;
         }
-        var config = client.getServer().getConfig();
-        String pubDir = config.getAsJsonObject("data").get("pubDir").getAsString();
-        String mapsDir = config.getAsJsonObject("data").get("mapsDir").getAsString();
+        var config = client.getServer().getConfigLoader();
+        String pubDir = config.getString("data.pubDir", "./data/pub");
+        String mapsDir = config.getString("data.mapsDir", "./data/maps");
         int fileType = packet.getFileType().asInteger();
         int fileId = 0;
         // Try to get fileId from fileTypeData if available (maps need it)

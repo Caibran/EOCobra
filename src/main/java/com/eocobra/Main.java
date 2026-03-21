@@ -3,9 +3,8 @@ package com.eocobra;
 import com.eocobra.net.EOServer;
 import com.eocobra.net.EOClient;
 import com.eocobra.net.ClientState;
+import com.eocobra.game.ConfigLoader;
 import com.eocobra.utils.Logger;
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import dev.cirras.data.EoWriter;
 import dev.cirras.protocol.net.PacketAction;
 import dev.cirras.protocol.net.PacketFamily;
@@ -20,17 +19,10 @@ public class Main {
     public static void main(String[] args) {
         Logger.banner();
 
-        Path configPath = Path.of("config", "config.json");
-        JsonObject config;
-        try {
-            String json = Files.readString(configPath);
-            config = new Gson().fromJson(json, JsonObject.class);
-        } catch (IOException e) {
-            Logger.error("BOOT", "Failed to read config: " + e.getMessage());
-            return;
-        }
+        ConfigLoader configLoader = new ConfigLoader(Path.of("config").toAbsolutePath().toString());
+        configLoader.loadAll();
 
-        EOServer server = new EOServer(config);
+        EOServer server = new EOServer(configLoader);
 
         // Shutdown hook
         Runtime.getRuntime().addShutdownHook(new Thread(server::shutdown));

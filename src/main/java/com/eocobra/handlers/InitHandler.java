@@ -26,18 +26,16 @@ public final class InitHandler {
             client.hdid = 0;
         }
 
-        var config = client.getServer().getConfig();
-        var limits = config.getAsJsonObject("limits");
-        int maxPerPC = limits.get("maxConnectionsPerPC").getAsInt();
+        var config = client.getServer().getConfigLoader();
+        int maxPerPC = config.getInt("limits.maxConnectionsPerPC", 2);
         if (maxPerPC > 0 && client.getServer().countByHDID(client.hdid, client.remoteAddress) > maxPerPC) {
             Logger.warn("NET", "Client #" + client.id + " rejected: too many connections from HDID");
             client.close();
             return;
         }
 
-        var versionConfig = config.getAsJsonObject("version");
-        if (versionConfig != null && versionConfig.has("check") && versionConfig.get("check").getAsBoolean()) {
-            if (client.version < versionConfig.get("patch").getAsInt()) {
+        if (config.getBoolean("version.check", false)) {
+            if (client.version < config.getInt("version.patch", 0)) {
                 var reply = new InitInitServerPacket();
                 reply.setReplyCode(InitReply.OUT_OF_DATE);
                 client.sendPacket(reply);

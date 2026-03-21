@@ -23,7 +23,6 @@ dependencies {
     implementation 'dev.cirras:eolib:2.0.1'
     implementation 'org.xerial:sqlite-jdbc:3.45.1.0'
     implementation 'de.mkammerer:argon2-jvm:2.11'
-    implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.slf4j:slf4j-nop:2.0.9'
 }
 

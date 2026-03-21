@@ -1,21 +1,20 @@
 package com.eocobra.game;
 
 import com.eocobra.utils.Logger;
-import com.google.gson.*;
-import java.io.IOException;
+import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 
 /**
- * Loads all game JSON config files.
+ * Loads all game .properties config files.
  *
  * Config layout (6 files):
- * config.json — server, version, database, data paths, timestamps
- * balance.json — rates, limits, formulas
- * npcs.json — npc behavior, drops, shops, skills, speech
- * rules.json — admin commands, pk, arenas
- * world.json — guilds, boards, home/spawns, misc, extra
- * lang.json — language / i18n strings
+ * config.properties — server, version, database, data paths, timestamps
+ * balance.properties — rates, limits, formulas
+ * npcs.properties — npc behavior, drops, shops, skills, speech
+ * rules.properties — admin commands, pk, arenas
+ * world.properties — guilds, boards, home/spawns, misc, extra
+ * lang.properties — language / i18n strings
  */
 public class ConfigLoader {
     private final Map<Integer, Map<String, Object>> shops = new HashMap<>();
@@ -38,7 +37,9 @@ public class ConfigLoader {
     private Map<String, Object> arenas;
     private Map<String, Object> lang;
     private final String configDir;
-    private final Gson gson = new Gson();
+
+    // Master properties (all files merged for typed getter access)
+    private final Properties masterProps = new Properties();
 
     public ConfigLoader(String configDir) {
         this.configDir = configDir;
@@ -88,6 +89,7 @@ public class ConfigLoader {
     }
 
     public void loadAll() {
+        loadConfig();
         loadBalance();
         loadNpcs();
         loadRules();
@@ -95,124 +97,274 @@ public class ConfigLoader {
         loadLang();
     }
 
-    private JsonObject readJson(String fileName) {
+    private Properties readProps(String fileName) {
         Path p = Path.of(configDir, fileName);
+        Properties props = new Properties();
         if (!Files.exists(p)) {
             Logger.dim("CONFIG", fileName + " not found, using defaults");
-            return null;
+            return props;
         }
-        try {
-            return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+        try (InputStream is = Files.newInputStream(p)) {
+            props.load(is);
         } catch (Exception e) {
             Logger.warn("CONFIG", "Error reading " + fileName + ": " + e.getMessage());
-            return null;
+        }
+        return props;
+    }
+
+    private void mergeToMaster(Properties props) {
+        for (String key : props.stringPropertyNames()) {
+            masterProps.setProperty(key, props.getProperty(key));
         }
     }
 
+    // ─── Typed getters for flat property access ────────────────────────────
+    public String getString(String key, String defaultValue) {
+        return masterProps.getProperty(key, defaultValue);
+    }
+
+    public int getInt(String key, int defaultValue) {
+        String v = masterProps.getProperty(key);
+        if (v == null)
+            return defaultValue;
+        try {
+            return Integer.parseInt(v.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    public long getLong(String key, long defaultValue) {
+        String v = masterProps.getProperty(key);
+        if (v == null)
+            return defaultValue;
+        try {
+            return Long.parseLong(v.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    public double getDouble(String key, double defaultValue) {
+        String v = masterProps.getProperty(key);
+        if (v == null)
+            return defaultValue;
+        try {
+            return Double.parseDouble(v.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    public boolean getBoolean(String key, boolean defaultValue) {
+        String v = masterProps.getProperty(key);
+        if (v == null)
+            return defaultValue;
+        return Boolean.parseBoolean(v.trim());
+    }
+
+    // ─── config.properties ─────────────────────────────────────────────────
+    private void loadConfig() {
+        Properties props = readProps("config.properties");
+        mergeToMaster(props);
+    }
+
+    // ─── balance.properties (rates + limits + formulas) ────────────────────
     @SuppressWarnings("unchecked")
-    private Map<String, Object> jsonToMap(JsonObject obj) {
-        return gson.fromJson(obj, Map.class);
-    }
-
-    // ─── balance.json (rates + limits + formulas) ──────────────────────────
     private void loadBalance() {
-        JsonObject data = readJson("balance.json");
-        if (data == null)
-            return;
-        if (data.has("rates"))
-            rates.putAll(jsonToMap(data.getAsJsonObject("rates")));
-        if (data.has("limits"))
-            limits.putAll(jsonToMap(data.getAsJsonObject("limits")));
-        if (data.has("formulas"))
-            formulas = jsonToMap(data.getAsJsonObject("formulas"));
+        Properties props = readProps("balance.properties");
+        mergeToMaster(props);
+        for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key).trim();
+            if (key.startsWith("rates.")) {
+                rates.put(key.substring(6), parseValue(value));
+            } else if (key.startsWith("limits.")) {
+                limits.put(key.substring(7), parseValue(value));
+            } else if (key.startsWith("formulas.classBonus.")) {
+                // formulas.classBonus.<classId>.<stat> = expr
+                // Store in formulas under "classStatBonus" map
+                String rest = key.substring("formulas.classBonus.".length());
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    Map<String, Object> classStatBonus = (Map<String, Object>) formulas
+                            .computeIfAbsent("classStatBonus", k -> new HashMap<>());
+                    Map<String, Object> classMap = (Map<String, Object>) classStatBonus
+                            .computeIfAbsent(parts[0], k -> new HashMap<>());
+                    ((Map<String, Object>) classMap).put(parts[1], value);
+                }
+            } else if (key.startsWith("formulas.")) {
+                String subKey = key.substring(9);
+                if (subKey.equals("hp") || subKey.equals("tp") || subKey.equals("sp")
+                        || subKey.equals("maxWeight") || subKey.equals("minDamage")
+                        || subKey.equals("maxDamage") || subKey.equals("accuracy")
+                        || subKey.equals("evade") || subKey.equals("armor")) {
+                    // These are sub-formulas stored under "formulas" key
+                    Map<String, Object> subFormulas = (Map<String, Object>) formulas
+                            .computeIfAbsent("formulas", k -> new HashMap<>());
+                    ((Map<String, Object>) subFormulas).put(subKey, value);
+                } else {
+                    formulas.put(subKey, parseValue(value));
+                }
+            }
+        }
     }
 
-    // ─── npcs.json (npc + drops + shops + skills + speech) ─────────────────
+    // ─── npcs.properties (npc + drops + shops + skills + speech) ───────────
     @SuppressWarnings("unchecked")
     private void loadNpcs() {
-        JsonObject data = readJson("npcs.json");
-        if (data == null)
-            return;
-
-        if (data.has("npc"))
-            npcConfig.putAll(jsonToMap(data.getAsJsonObject("npc")));
-
-        if (data.has("shops")) {
-            for (var entry : data.getAsJsonObject("shops").entrySet()) {
-                shops.put(Integer.parseInt(entry.getKey()), jsonToMap(entry.getValue().getAsJsonObject()));
-            }
-        }
-
-        if (data.has("drops")) {
-            for (var entry : data.getAsJsonObject("drops").entrySet()) {
-                List<Map<String, Object>> list = gson.fromJson(entry.getValue(), List.class);
-                drops.put(Integer.parseInt(entry.getKey()), list);
-            }
-        }
-
-        if (data.has("skills")) {
-            for (var entry : data.getAsJsonObject("skills").entrySet()) {
-                skills.put(Integer.parseInt(entry.getKey()), jsonToMap(entry.getValue().getAsJsonObject()));
-            }
-        }
-
-        if (data.has("speech")) {
-            for (var entry : data.getAsJsonObject("speech").entrySet()) {
-                speech.put(Integer.parseInt(entry.getKey()), jsonToMap(entry.getValue().getAsJsonObject()));
+        Properties props = readProps("npcs.properties");
+        mergeToMaster(props);
+        for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key).trim();
+            if (key.startsWith("npc.")) {
+                npcConfig.put(key.substring(4), parseValue(value));
+            } else if (key.startsWith("drops.")) {
+                // drops.<npcId>.<index> = <itemId>,<min>,<max>,<rate>
+                String rest = key.substring(6);
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    int npcId = Integer.parseInt(parts[0]);
+                    String[] vals = value.split(",");
+                    if (vals.length >= 4) {
+                        Map<String, Object> drop = new HashMap<>();
+                        drop.put("id", Integer.parseInt(vals[0].trim()));
+                        drop.put("min", Integer.parseInt(vals[1].trim()));
+                        drop.put("max", Integer.parseInt(vals[2].trim()));
+                        drop.put("rate", Double.parseDouble(vals[3].trim()));
+                        drops.computeIfAbsent(npcId, k -> new ArrayList<>()).add(drop);
+                    }
+                }
+            } else if (key.startsWith("shops.")) {
+                // shops.<npcId>.name or shops.<npcId>.trades
+                String rest = key.substring(6);
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    int npcId = Integer.parseInt(parts[0]);
+                    Map<String, Object> shop = shops.computeIfAbsent(npcId, k -> new HashMap<>());
+                    if (parts[1].equals("trades")) {
+                        List<Map<String, Object>> tradeList = new ArrayList<>();
+                        for (String entry : value.split(";")) {
+                            String[] vals = entry.trim().split(",");
+                            if (vals.length >= 3) {
+                                Map<String, Object> trade = new HashMap<>();
+                                trade.put("id", Integer.parseInt(vals[0].trim()));
+                                trade.put("buy", Integer.parseInt(vals[1].trim()));
+                                trade.put("sell", Integer.parseInt(vals[2].trim()));
+                                tradeList.add(trade);
+                            }
+                        }
+                        shop.put("trades", tradeList);
+                    } else {
+                        shop.put(parts[1], parseValue(value));
+                    }
+                }
+            } else if (key.startsWith("skills.")) {
+                String rest = key.substring(7);
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    int npcId = Integer.parseInt(parts[0]);
+                    Map<String, Object> skill = skills.computeIfAbsent(npcId, k -> new HashMap<>());
+                    if (parts[1].equals("list")) {
+                        List<Map<String, Object>> skillList = new ArrayList<>();
+                        for (String entry : value.split(";")) {
+                            String[] vals = entry.trim().split(",");
+                            if (vals.length >= 8) {
+                                Map<String, Object> s = new HashMap<>();
+                                s.put("id", Integer.parseInt(vals[0].trim()));
+                                s.put("levelReq", Integer.parseInt(vals[1].trim()));
+                                s.put("classReq", Integer.parseInt(vals[2].trim()));
+                                s.put("cost", Integer.parseInt(vals[3].trim()));
+                                s.put("skillReq1", Integer.parseInt(vals[4].trim()));
+                                s.put("skillReq2", Integer.parseInt(vals[5].trim()));
+                                s.put("skillReq3", Integer.parseInt(vals[6].trim()));
+                                s.put("skillReq4", Integer.parseInt(vals[7].trim()));
+                                skillList.add(s);
+                            }
+                        }
+                        skill.put("list", skillList);
+                    } else {
+                        skill.put(parts[1], parseValue(value));
+                    }
+                }
+            } else if (key.startsWith("speech.")) {
+                String rest = key.substring(7);
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    int npcId = Integer.parseInt(parts[0]);
+                    Map<String, Object> speechEntry = speech.computeIfAbsent(npcId, k -> new HashMap<>());
+                    if (parts[1].equals("messages")) {
+                        List<String> messages = new ArrayList<>(Arrays.asList(value.split(";")));
+                        speechEntry.put("messages", messages);
+                    } else {
+                        speechEntry.put(parts[1], parseValue(value));
+                    }
+                }
             }
         }
     }
 
-    // ─── rules.json (admin + pk + arenas) ──────────────────────────────────
+    // ─── rules.properties (admin + pk + arenas) ────────────────────────────
     private void loadRules() {
-        JsonObject data = readJson("rules.json");
-        if (data == null)
-            return;
-        if (data.has("admin"))
-            admin = jsonToMap(data.getAsJsonObject("admin"));
-        if (data.has("pk"))
-            pk.putAll(jsonToMap(data.getAsJsonObject("pk")));
-        if (data.has("arenas"))
-            arenas.putAll(jsonToMap(data.getAsJsonObject("arenas")));
+        Properties props = readProps("rules.properties");
+        mergeToMaster(props);
+        Map<String, Object> commands = new HashMap<>();
+        Map<String, Object> privileges = new HashMap<>();
+        for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key).trim();
+            if (key.equals("admin.firstCharacterAdmin")) {
+                admin.put("firstCharacterAdmin", Boolean.parseBoolean(value));
+            } else if (key.startsWith("admin.cmd.")) {
+                commands.put(key.substring(10), parseValue(value));
+            } else if (key.startsWith("admin.priv.")) {
+                privileges.put(key.substring(11), parseValue(value));
+            } else if (key.startsWith("pk.")) {
+                pk.put(key.substring(3), parseValue(value));
+            } else if (key.startsWith("arenas.")) {
+                arenas.put(key.substring(7), parseValue(value));
+            }
+        }
+        if (!commands.isEmpty())
+            admin.put("commands", commands);
+        if (!privileges.isEmpty())
+            admin.put("privileges", privileges);
     }
 
-    // ─── world.json (guilds + boards + home + misc + extra) ────────────────
+    // ─── world.properties (guilds + boards + home + misc + extra) ──────────
     @SuppressWarnings("unchecked")
     private void loadWorld() {
-        JsonObject data = readJson("world.json");
-        if (data == null)
-            return;
-
-        if (data.has("guilds"))
-            guilds.putAll(jsonToMap(data.getAsJsonObject("guilds")));
-        if (data.has("boards"))
-            boards.putAll(jsonToMap(data.getAsJsonObject("boards")));
-        if (data.has("misc"))
-            misc.putAll(jsonToMap(data.getAsJsonObject("misc")));
-        if (data.has("extra"))
-            extra.putAll(jsonToMap(data.getAsJsonObject("extra")));
-
-        // Home / spawn points
-        if (data.has("home")) {
-            JsonObject home = data.getAsJsonObject("home");
-            if (home.has("spawnPoints")) {
-                for (var entry : home.getAsJsonObject("spawnPoints").entrySet()) {
-                    spawnPoints.put(entry.getKey(), jsonToMap(entry.getValue().getAsJsonObject()));
+        Properties props = readProps("world.properties");
+        mergeToMaster(props);
+        for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key).trim();
+            if (key.startsWith("guilds.")) {
+                guilds.put(key.substring(7), parseValue(value));
+            } else if (key.startsWith("boards.")) {
+                boards.put(key.substring(7), parseValue(value));
+            } else if (key.startsWith("misc.")) {
+                misc.put(key.substring(5), parseValue(value));
+            } else if (key.startsWith("extra.")) {
+                extra.put(key.substring(6), parseValue(value));
+            } else if (key.startsWith("home.spawn.")) {
+                // home.spawn.<name>.<prop> = value
+                String rest = key.substring(11);
+                String[] parts = rest.split("\\.", 2);
+                if (parts.length == 2) {
+                    Map<String, Object> point = spawnPoints.computeIfAbsent(parts[0], k -> new HashMap<>());
+                    point.put(parts[1], parseValue(value));
                 }
-            }
-            if (home.has("levelTiers")) {
-                for (var entry : home.getAsJsonObject("levelTiers").entrySet()) {
-                    levelTiers.put(Integer.parseInt(entry.getKey()), entry.getValue().getAsString());
-                }
+            } else if (key.startsWith("home.tier.")) {
+                String levelStr = key.substring(10);
+                levelTiers.put(Integer.parseInt(levelStr), value);
             }
         }
     }
 
-    // ─── lang.json ─────────────────────────────────────────────────────────
+    // ─── lang.properties ──────────────────────────────────────────────────
     private void loadLang() {
-        JsonObject d = readJson("lang.json");
-        if (d != null)
-            lang = jsonToMap(d);
+        Properties props = readProps("lang.properties");
+        for (String key : props.stringPropertyNames()) {
+            lang.put(key, props.getProperty(key));
+        }
     }
 
     public String i18n(String key, Object... args) {
@@ -246,6 +398,32 @@ public class ConfigLoader {
         if (pointKey == null)
             return null;
         return spawnPoints.get(pointKey);
+    }
+
+    // ─── Value parser ──────────────────────────────────────────────────────
+    private static Object parseValue(String value) {
+        if (value.isEmpty())
+            return "";
+        if (value.equalsIgnoreCase("true"))
+            return true;
+        if (value.equalsIgnoreCase("false"))
+            return false;
+        // Try integer
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+        }
+        // Try long
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException ignored) {
+        }
+        // Try double
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException ignored) {
+        }
+        return value;
     }
 
     // Getters
