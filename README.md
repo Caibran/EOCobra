@@ -1,75 +1,72 @@
 # EOCobra
 
-A from-scratch Endless Online server emulator written in TypeScript. Built on raw TCP sockets with the [eolib](https://github.com/Cirras/eolib-ts) protocol library and SQLite for persistence.
+A private server emulator for Endless Online, written in Java.
 
-Still very much a work in progress — most of the core gameplay loop is functional but there's a lot left to flesh out.
+I originally wrote this whole thing in TypeScript. It worked, but everyone kept telling me to rewrite it in Java — better performance, actual type safety, easier to maintain long-term. So I did. The old TS version is still on the `typescript` branch if you're curious.
 
-## What works so far
+## What it does
 
-- Account creation, login, character creation/deletion
-- Full movement, warping, and map management (~290 maps loaded from EMF)
-- NPC spawning, pathfinding, and combat AI
-- Player combat (melee + spells), party system, trading
-- Item pickup/drop, equipment, inventory, bank, locker, chests
-- Shops, barbers, guilds, boards, jukeboxes
-- Chat (local, global, admin, party, guild)
-- Sit/chair mechanics, doors, emotes
-- Admin commands and moderation tools
-- Marriage / priest ceremonies (partially)
-- Quest system (stubbed, needs actual quest scripting)
-- Configurable rates, formulas, limits via JSON
+It runs an EO server. Most of the gameplay works:
 
-## Stack
+- Account creation, login, character management
+- Walking around, warping between maps, doors, spawn points (~290 maps)
+- NPCs that wander, chase, fight, and drop loot
+- Melee combat with proper damage formulas, XP, and leveling
+- Items — pick up, drop, equip, use, trade, all of it
+- Chat — local, global, party, guild, admin, whispers
+- Shops, banks, lockers, barbers, chests, jukeboxes
+- Guilds with ranks, recruitment, guild bank
+- Town boards
+- Sit on the ground or in chairs, emotes, face direction
+- Admin commands — $kick, $ban, $warp, $item, $setlevel, you name it
+- Marriage ceremonies (mostly)
+- Quest and spell handlers are stubbed out, ready to be filled in
 
-- **Runtime**: Node.js (ES modules)
-- **Language**: TypeScript (strict mode)
-- **Networking**: Raw TCP via `net` module + eolib packet encoding
-- **Database**: SQLite through `better-sqlite3`
-- **Dashboard**: Electron app for server management (lives in `dashboard/`)
+Not everything is production-ready but the core loop works from login to gameplay.
 
-## Project structure
+## How to run
 
-```
-src/
-  server.ts          — entry point, boots the server and reads stdin
-  net/               — EOServer, EOClient, packet handler registry
-  handlers/          — one file per packet family (Walk, Talk, Item, etc.)
-  game/              — game data loading, map manager, NPC AI, formulas
-  db/                — database wrapper and schema
-  utils/             — logger
-config/              — server configuration JSONs
-data/
-  pub/               — EO pub files (items, npcs, spells, classes)
-  maps/              — EMF map files
-  db/                — SQLite database location
-dashboard/           — Electron dashboard app
-```
-
-## Getting started
+Need Java 21. Then just:
 
 ```bash
-# install deps
-npm install
-
-# build
-npm run build
-
-# run
-npm start
+./gradlew run --no-daemon
 ```
 
-You'll need the EO pub files and maps in `data/`. The server listens on port `8082` by default (configurable in `config/config.json`).
+Put your pub files in `data/pub/` and maps in `data/maps/`. Binds to `0.0.0.0:8082` by default, tweak in `config/config.json`.
 
-For the dashboard:
-```bash
-cd dashboard
-npm install
-npm run dev
+## Layout
+
+```
+src/main/java/com/eocobra/
+├── Main.java              boots the server
+├── commands/              admin commands
+├── db/                    SQLite stuff
+├── game/                  configs, formulas, maps, NPC AI
+├── handlers/              40 packet handlers
+├── net/                   server + client networking
+└── utils/                 logger, password hashing
+
+config/                    6 JSON config files
+data/                      pub files, maps, database
+dashboard/                 Electron management dashboard
 ```
 
 ## Config
 
-Everything is driven by the JSON files in `config/`. The main one is `config.json` — server host/port, version info, rate limits, character defaults, database path, etc. Other files handle things like admin levels, formulas, drop tables, NPC behavior, and so on.
+Simplified the config from 18 files down to 6:
+
+- `config.json` — host, port, version, db path
+- `balance.json` — rates, limits, formulas
+- `npcs.json` — NPC AI, drops, shops, skills, speech
+- `rules.json` — admin perms, PK settings, arenas
+- `world.json` — guilds, boards, spawns, jail, misc
+- `lang.json` — all the in-game text
+
+## Why Java
+
+Because everyone told me to.
+
+But also — Java NIO handles connections better than Node for this kind of thing, eolib-java gives proper type-safe packet handling, Argon2id is a real password hash instead of SHA-256, and Gradle just makes the build simpler. No more `node_modules` eating disk space.
 
 ## License
 
