@@ -1,10 +1,22 @@
-node_modules/
-dist/
+# Gradle
+build/
+.gradle/
+
+# Data
 *.db
 *.db-journal
-.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
 .DS_Store
 
-# dashboard build output
+# Dashboard
 dashboard/dist/
 dashboard/node_modules/
+
+# Env
+.env

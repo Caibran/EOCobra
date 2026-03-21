@@ -1,4 +1,0 @@
-{
-    "_comment": "Arena spawn information. Each key is a map ID. enabled/time(seconds)/block(min players)/spawns(pairs of src_x,src_y,target_x,target_y)",
-    "arenas": {}
-}

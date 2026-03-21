@@ -1,0 +1,23 @@
+{
+    "npc": {
+        "chaseMode": 0,
+        "chaseDistance": 18,
+        "boredTimer": 30,
+        "adjustMaxDam": 3,
+        "respawnBossChildren": true,
+        "movementRate": [
+            900,
+            600,
+            1300,
+            1900,
+            3700,
+            7500,
+            15000
+        ],
+        "spawnNpcSpeed": 0
+    },
+    "drops": {},
+    "shops": {},
+    "skills": {},
+    "speech": {}
+}
