@@ -8,6 +8,8 @@ import dev.cirras.protocol.map.Emf;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Manages a single loaded map — collision, warps, NPCs, ground items, and
@@ -27,14 +29,25 @@ public class MapInstance {
     private final Map<String, List<ChestItem>> chests = new HashMap<>();
 
     private static final Set<MapTileSpec> WALK_BLOCKED = Set.of(
-            MapTileSpec.WALL, MapTileSpec.CHEST, MapTileSpec.BANK_VAULT, MapTileSpec.NPC_BOUNDARY,
+            MapTileSpec.WALL, MapTileSpec.CHEST, MapTileSpec.BANK_VAULT,
             MapTileSpec.EDGE, MapTileSpec.BOARD1, MapTileSpec.BOARD2, MapTileSpec.BOARD3,
             MapTileSpec.BOARD4, MapTileSpec.BOARD5, MapTileSpec.BOARD6, MapTileSpec.BOARD7,
             MapTileSpec.BOARD8, MapTileSpec.JUKEBOX);
 
+    /** NPC_BOUNDARY blocks NPCs but NOT players. */
+    private static final Set<MapTileSpec> NPC_WALK_BLOCKED = Stream
+            .concat(WALK_BLOCKED.stream(), Stream.of(MapTileSpec.NPC_BOUNDARY))
+            .collect(Collectors.toUnmodifiableSet());
+
     private static final Set<MapTileSpec> CHAIR_TILES = Set.of(
             MapTileSpec.CHAIR_DOWN, MapTileSpec.CHAIR_LEFT, MapTileSpec.CHAIR_RIGHT, MapTileSpec.CHAIR_UP,
             MapTileSpec.CHAIR_DOWN_RIGHT, MapTileSpec.CHAIR_UP_LEFT, MapTileSpec.CHAIR_ALL);
+
+    /**
+     * Tracks which doors are currently open, keyed by "x,y" with open timestamp.
+     */
+    private final Map<String, Long> openDoors = new ConcurrentHashMap<>();
+    private static final long DOOR_OPEN_DURATION_MS = 5000;
 
     public record WarpData(int x, int y, int destMap, int destX, int destY, int levelRequired, int door) {
     }
@@ -77,6 +90,16 @@ public class MapInstance {
         return !WALK_BLOCKED.contains(spec);
     }
 
+    /** NPCs are also blocked by NPC_BOUNDARY tiles. */
+    public boolean isNpcWalkable(int x, int y) {
+        if (x < 0 || y < 0 || x >= width || y >= height)
+            return false;
+        MapTileSpec spec = getTileSpec(x, y);
+        if (spec == null)
+            return true;
+        return !NPC_WALK_BLOCKED.contains(spec);
+    }
+
     public boolean isOccupiedByPlayer(int x, int y, int excludeClientId, ConcurrentHashMap<Integer, EOClient> clients) {
         for (EOClient c : clients.values()) {
             if (c.id == excludeClientId)
@@ -109,11 +132,50 @@ public class MapInstance {
         return spec != null && CHAIR_TILES.contains(spec);
     }
 
+    /**
+     * Returns the sit direction for a chair tile, or -1 if not a chair.
+     * 0=down, 1=left, 2=up, 3=right
+     */
+    public int getChairDirection(int x, int y) {
+        MapTileSpec spec = getTileSpec(x, y);
+        if (spec == null)
+            return -1;
+        if (spec.equals(MapTileSpec.CHAIR_DOWN) || spec.equals(MapTileSpec.CHAIR_DOWN_RIGHT)
+                || spec.equals(MapTileSpec.CHAIR_ALL))
+            return 0;
+        if (spec.equals(MapTileSpec.CHAIR_LEFT) || spec.equals(MapTileSpec.CHAIR_UP_LEFT))
+            return 1;
+        if (spec.equals(MapTileSpec.CHAIR_UP))
+            return 2;
+        if (spec.equals(MapTileSpec.CHAIR_RIGHT))
+            return 3;
+        return -1;
+    }
+
     public MapTileSpec isSpike(int x, int y) {
         MapTileSpec spec = getTileSpec(x, y);
         if (spec == MapTileSpec.SPIKES || spec == MapTileSpec.HIDDEN_SPIKES || spec == MapTileSpec.TIMED_SPIKES)
             return spec;
         return null;
+    }
+
+    // --- Door state tracking ---
+
+    /** Mark a door at (x,y) as open. */
+    public void openDoor(int x, int y) {
+        openDoors.put(x + "," + y, System.currentTimeMillis());
+    }
+
+    /** Check if a door at (x,y) has been opened within the timeout window. */
+    public boolean isDoorOpen(int x, int y) {
+        Long openedAt = openDoors.get(x + "," + y);
+        if (openedAt == null)
+            return false;
+        if (System.currentTimeMillis() - openedAt > DOOR_OPEN_DURATION_MS) {
+            openDoors.remove(x + "," + y);
+            return false;
+        }
+        return true;
     }
 
     private void buildWarpGrid() {

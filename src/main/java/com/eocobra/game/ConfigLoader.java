@@ -48,10 +48,12 @@ public class ConfigLoader {
 
     @SuppressWarnings("unchecked")
     private void initDefaults() {
-        formulas = new HashMap<>(Map.of("formulas", Map.of(), "classStatBonus", Map.of(),
+        formulas = new HashMap<>(Map.of(
+                "formulas", new HashMap<>(), "classStatBonus", new HashMap<>(),
                 "expFormula", "level * level * 100", "expLoss", 0.05, "spikeDamagePercent", 0.10,
                 "criticalMultiplier", 1.5, "hitRateMin", 0.2, "hitRateMax", 0.8));
-        admin = new HashMap<>(Map.of("firstCharacterAdmin", true, "commands", Map.of(), "privileges", Map.of()));
+        admin = new HashMap<>(Map.of("firstCharacterAdmin", true,
+                "commands", new HashMap<>(), "privileges", new HashMap<>()));
         rates = new HashMap<>();
         rates.put("expRate", 1.0);
         rates.put("dropRate", 1.0);

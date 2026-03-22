@@ -69,7 +69,7 @@ public class NpcAI {
         int maxWander = 5;
         if (Math.abs(newX - npc.spawnX) > maxWander || Math.abs(newY - npc.spawnY) > maxWander)
             return;
-        if (!map.isWalkable(newX, newY))
+        if (!map.isNpcWalkable(newX, newY))
             return;
         if (map.isOccupiedByPlayer(newX, newY, -1, server.getClients()))
             return;
@@ -143,7 +143,8 @@ public class NpcAI {
                 case 2 -> newY--;
                 case 3 -> newX++;
             }
-            if (map.isWalkable(newX, newY) && !map.isOccupiedByNpc(newX, newY)) {
+            if (map.isNpcWalkable(newX, newY) && !map.isOccupiedByNpc(newX, newY)
+                    && !map.isOccupiedByPlayer(newX, newY, -1, server.getClients())) {
                 npc.x = newX;
                 npc.y = newY;
                 npc.direction = dir;
